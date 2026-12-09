@@ -1,0 +1,41 @@
+name: LinkedIn Telegram Job Alert
+
+on:
+  # Trigger automatically every 30 minutes
+  schedule:
+    - cron: '*/30 * * * *'
+  # Allow manual execution from the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install required dependencies
+        run: pip install -r requirements.txt
+
+      - name: Execute job alert pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python alert.py
+
+      # Commit updated seen_jobs.txt to maintain state across runs
+      - name: Persist seen job IDs
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add seen_jobs.txt || true
+          git commit -m "chore: update seen jobs list" || exit 0
+          git push
